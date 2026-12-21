@@ -1,5 +1,6 @@
 import arcade
 
+from .bombs import Bomb
 from .map import GameMap
 from .player import Player
 
@@ -42,15 +43,37 @@ class GameView(arcade.View):
     def __init__(self):
         super().__init__()
         self.game_map = GameMap()
+        self.bomb = Bomb()
         self.player = Player(*self.game_map.start_pos)
+
+    def square(self, cell, color):
+        x, y = cell
+        arcade.draw_lbwh_rectangle_filled(
+            x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE, color
+        )
 
     def on_draw(self):
         self.clear()
+        for cell in self.game_map.walls:
+            self.square(cell, (95, 95, 105))
+        for cell in self.game_map.boxes:
+            self.square(cell, (170, 100, 45))
+        self.square(self.game_map.exit_pos, (35, 130, 70))
+        for cell in self.game_map.ghosts:
+            self.square(cell, (155, 110, 200))
+        for cell in self.game_map.monsters:
+            self.square(cell, (190, 60, 60))
+        if self.bomb.position is not None:
+            self.square(self.bomb.position, arcade.color.WHITE)
+        for cell in self.bomb.blast:
+            self.square(cell, arcade.color.ORANGE)
         px = self.player.x * TILE_SIZE + TILE_SIZE / 2
         py = self.player.y * TILE_SIZE + TILE_SIZE / 2
         arcade.draw_circle_filled(px, py, TILE_SIZE * 0.3, arcade.color.YELLOW)
 
     def on_key_press(self, key, modifiers):
+        if key == arcade.key.SPACE:
+            self.bomb.place(self.player.x, self.player.y)
         direction = KEY_TO_DIRECTION.get(key)
         if direction is not None:
             self.player.press(direction)
@@ -62,3 +85,4 @@ class GameView(arcade.View):
 
     def on_update(self, delta_time):
         self.player.update(delta_time, self.game_map)
+        self.bomb.update(delta_time, self.game_map)
